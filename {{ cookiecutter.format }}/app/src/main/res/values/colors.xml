@@ -1,7 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="colorPrimary">{{ cookiecutter.primary_color }}</color>
-    <color name="colorPrimaryDark">{{ cookiecutter.primary_color_dark }}</color>
-    <color name="colorAccent">{{ cookiecutter.accent_color }}</color>
+{#- A color is either a single value, used in both day and night mode, or a table with "day" and "night" values. #}
+{%- macro day(color) %}{% if color is mapping %}{{ color["day"] }}{% else %}{{ color }}{% endif %}{% endmacro %}
+    <color name="colorPrimary">{{ day(cookiecutter.primary_color) }}</color>
+    <color name="colorPrimaryDark">{{ day(cookiecutter.primary_color_dark) }}</color>
+    <color name="colorAccent">{{ day(cookiecutter.accent_color) }}</color>
+    <color name="colorOnPrimary">{{ day(cookiecutter.primary_text_color) }}</color>
     <color name="colorSplashScreenBackground">{{ cookiecutter.splash_background_color }}</color>
 </resources>
