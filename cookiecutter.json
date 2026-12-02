@@ -12,7 +12,7 @@
   "accent_color": "#D81B60",
   "primary_text_color": "#FFFFFF",
   "splash_background_color": "#FFFFFF",
-  "base_theme": "Theme.Material3.DayNight",
+  "base_theme": "Theme.AppCompat.Light.DarkActionBar",
   "permissions": "",
   "features": "",
   "version": "1.0",
