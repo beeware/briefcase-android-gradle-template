@@ -33,8 +33,10 @@ android {
             {% if cookiecutter.ndk.abi_filters %}
             abiFilters {% for abi in cookiecutter.ndk.abi_filters %}"{{ abi }}"{% if not loop.last %}, {% endif %}{% endfor %}
 
+            {% elif cookiecutter.python_version|py_tag == "3.11" %}
+            abiFilters "arm64-v8a", "armeabi-v7a", "x86_64"
             {% else %}
-            // Briefcase's xbuild environments support the 64-bit ABIs.
+            // For this Python version, only 64-bit ABIs are available.
             abiFilters "arm64-v8a", "x86_64"
             {% endif %}
         }

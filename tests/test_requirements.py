@@ -5,8 +5,15 @@ import pytest
 from cookiecutter.main import cookiecutter
 
 
-@pytest.mark.parametrize("python_version", ["3.11.17", "3.12.15", "3.13.16"])
-def test_preinstalled_requirements(tmp_path, python_version):
+@pytest.mark.parametrize(
+    ("python_version", "abis"),
+    [
+        ("3.11.17", '"arm64-v8a", "armeabi-v7a", "x86_64"'),
+        ("3.12.15", '"arm64-v8a", "x86_64"'),
+        ("3.13.16", '"arm64-v8a", "x86_64"'),
+    ],
+)
+def test_preinstalled_requirements(tmp_path, python_version, abis):
     """The rendered project accepts dependency directories prepared by Briefcase."""
     project = Path(
         cookiecutter(
@@ -30,5 +37,4 @@ def test_preinstalled_requirements(tmp_path, python_version):
     assert 'outputDir.set(layout.projectDirectory.dir("app_packages"))' in gradle
     assert "enabled = false" in gradle
     assert "afterEvaluate {" in gradle
-    assert 'abiFilters "arm64-v8a", "x86_64"' in gradle
-    assert "armeabi-v7a" not in gradle
+    assert f"abiFilters {abis}\n" in gradle
