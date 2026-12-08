@@ -23,7 +23,7 @@
         android:theme="@style/AppTheme.Launcher" {{ cookiecutter.android_manifest_application_attrs_extra_content }}>
         <!-- https://developer.android.com/guide/topics/resources/runtime-changes#HandlingTheChange -->
         <activity
-            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|fontScale"
             android:name="org.beeware.android.MainActivity"
             android:exported="true" {{ cookiecutter.android_manifest_activity_attrs_extra_content }}>
             <intent-filter>
