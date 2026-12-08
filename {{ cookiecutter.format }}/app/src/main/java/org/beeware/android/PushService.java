@@ -6,6 +6,7 @@ import android.net.Uri;
 
 import androidx.lifecycle.Lifecycle;
 
+import com.google.firebase.messaging.FirebaseMessaging;
 import com.google.firebase.messaging.FirebaseMessagingService;
 import com.google.firebase.messaging.RemoteMessage;
 
@@ -25,8 +26,9 @@ import java.util.UUID;
  * A tap on either kind of notification opens MainActivity with the message's data
  * as extras, and the message's ID in the google.message_id extra.
  *
- * The app registers by calling FirebaseMessaging.register(). Firebase then calls
- * onRegistered with the app's installation ID, which servers send messages to.
+ * The app registers by calling register(). Firebase then calls onRegistered with
+ * the app's installation ID, which servers send messages to, even if the app was
+ * already registered.
  * AndroidManifest.xml turns on Firebase's installation ID mode, which replaces the
  * deprecated registration tokens.
  *
@@ -35,6 +37,19 @@ import java.util.UUID;
 public class PushService extends FirebaseMessagingService {
     // The intent extra that carries a message's ID. Firebase uses the same name.
     private static final String MESSAGE_ID = "google.message_id";
+
+    /**
+     * Registers the app for push messages.
+     */
+    public static void register() {
+        FirebaseMessaging.getInstance().register().addOnFailureListener(e -> {
+            // Task listeners run on the main thread.
+            MainActivity activity = MainActivity.singletonThis;
+            if (activity != null && !activity.isDestroyed()) {
+                activity.userCode("onPushRegistrationFailed", e.getMessage());
+            }
+        });
+    }
 
     @Override
     public void onMessageReceived(RemoteMessage message) {
