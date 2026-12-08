@@ -57,6 +57,26 @@
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
         </receiver>
+        {%- if cookiecutter.google_services_json %}
+        <!-- Receives Toga push messages. -->
+        <service
+            android:name="org.beeware.android.PushService"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
+        <!-- Firebase shows background push notifications with this icon. The status
+             bar only uses an icon's alpha channel, so use the same icon as alarms. -->
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_icon"
+            android:resource="@android:drawable/ic_popup_reminder" />
+        <!-- Register with Firebase installation IDs, instead of the deprecated
+             registration tokens. -->
+        <meta-data
+            android:name="firebase_messaging_installation_id_enabled"
+            android:value="true" />
+        {%- endif %}
         {{ cookiecutter.android_manifest_application_extra_content }}
     </application>
     {{ cookiecutter.android_manifest_extra_content }}

@@ -134,16 +134,29 @@ public class AlarmReceiver extends BroadcastReceiver {
     }
 
     /** Post an alarm's notification. */
-    // A missing notification permission is handled by catching SecurityException.
-    @SuppressLint("MissingPermission")
     static void postNotification(
         Context context, String id, String title, String body, String level
     ) {
-        // A tap opens MainActivity with the alarm's ID. If the app is running, the
-        // existing activity receives the intent through onNewIntent.
+        // A tap opens MainActivity with the alarm's ID.
         Intent tap = new Intent(context, MainActivity.class);
         tap.setData(alarmUri(id));
         tap.putExtra(ALARM_ID, id);
+        postNotification(context, id, tap, title, body, level);
+    }
+
+    /**
+     * Post a notification that opens MainActivity with the given intent when it's
+     * tapped. If the app is running, the existing activity receives the intent through
+     * onNewIntent. Toga's push messages use this too.
+     *
+     * @param tag Identifies the notification. The intent's data URI must also be
+     *     unique to the notification.
+     */
+    // A missing notification permission is handled by catching SecurityException.
+    @SuppressLint("MissingPermission")
+    static void postNotification(
+        Context context, String tag, Intent tap, String title, String body, String level
+    ) {
         tap.setFlags(
             Intent.FLAG_ACTIVITY_NEW_TASK
             | Intent.FLAG_ACTIVITY_SINGLE_TOP
@@ -180,10 +193,10 @@ public class AlarmReceiver extends BroadcastReceiver {
         }
 
         try {
-            NotificationManagerCompat.from(context).notify(id, 0, notification);
+            NotificationManagerCompat.from(context).notify(tag, 0, notification);
         } catch (SecurityException e) {
             // The app doesn't have permission to post notifications.
-            Log.w(TAG, "Can't post the notification for alarm " + id, e);
+            Log.w(TAG, "Can't post the notification " + tag, e);
         }
     }
 
