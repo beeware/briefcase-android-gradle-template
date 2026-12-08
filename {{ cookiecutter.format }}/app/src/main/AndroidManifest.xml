@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" {{ cookiecutter.android_manifest_attrs_extra_content }}>
+    <!-- Lets BootReceiver restore Toga alarms after a restart. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     {%- for permission, detail in cookiecutter.permissions.items() %}
     {%- if detail is not false %}
     <uses-permission android:name="{{ permission }}"
@@ -42,6 +44,19 @@
                 android:resource="@xml/file_paths">
             </meta-data>
         </provider>
+        <!-- Delivers Toga alarms. -->
+        <receiver
+            android:name="org.beeware.android.AlarmReceiver"
+            android:exported="false" />
+        <!-- Restores Toga alarms after a restart or an app update. -->
+        <receiver
+            android:name="org.beeware.android.BootReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
         {{ cookiecutter.android_manifest_application_extra_content }}
     </application>
     {{ cookiecutter.android_manifest_extra_content }}
