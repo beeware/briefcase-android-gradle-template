@@ -3,11 +3,15 @@
 buildscript {
     repositories {
         google()
-        mavenCentral()
+        // Maven is the source for Chaquopy and CPython support packages, but
+        // Maven Central has started imposing fairly heavy rate limits that are
+        // trivial to hit in CI. Use the Google mirror, which doesn't appear to
+        // be rate limited to anywhere near the same degree.
+        maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2") }
     }
     dependencies {
-        classpath 'com.android.tools.build:gradle:8.11.1'
-        classpath 'com.chaquo.python:gradle:17.0.0'
+        classpath 'com.android.tools.build:gradle:9.3.1'
+        classpath 'com.chaquo.python:gradle:17.2.0'
         // NOTE: Do not place your application dependencies here; they belong
         // in the individual module build.gradle files
     }
@@ -16,7 +20,8 @@ buildscript {
 allprojects {
     repositories {
         google()
-        mavenCentral()
+        // See comment above; use the Google mirror of Maven Central
+        maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2") }
     }
 }
 

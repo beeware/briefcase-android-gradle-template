@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+{#- A color is either a single value, used in both day and night mode, or a table with "day" and "night" values. #}
+{%- macro night(color) %}{% if color is mapping %}{{ color["night"] }}{% else %}{{ color }}{% endif %}{% endmacro %}
+    <color name="colorPrimary">{{ night(cookiecutter.primary_color) }}</color>
+    <color name="colorPrimaryDark">{{ night(cookiecutter.primary_color_dark) }}</color>
+    <color name="colorAccent">{{ night(cookiecutter.accent_color) }}</color>
+    <color name="colorOnPrimary">{{ night(cookiecutter.primary_text_color) }}</color>
+</resources>
