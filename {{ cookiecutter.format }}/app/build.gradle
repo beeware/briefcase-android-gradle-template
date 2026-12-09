@@ -28,7 +28,7 @@ android {
 
                 def f = new File(project.projectDir, "pip-options.txt")
                 def pipOptions = f.readLines("utf-8")
-                            .collect{ it.trim() }
+                            .collect { it.trim() }
                             .findAll { !it.isBlank() }
                 options(*pipOptions)
             }
