@@ -58,7 +58,7 @@
             </intent-filter>
         </receiver>
         {%- if cookiecutter.google_services_json %}
-        <!-- Receives Toga push messages. -->
+        <!-- Receives Firebase push messages. -->
         <service
             android:name="org.beeware.android.PushService"
             android:exported="false">
