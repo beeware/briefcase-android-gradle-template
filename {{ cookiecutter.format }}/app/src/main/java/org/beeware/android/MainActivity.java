@@ -1,23 +1,9 @@
 package org.beeware.android;
 
-import android.content.Intent;
-import android.content.res.Configuration;
 import android.os.Bundle;
-import android.system.Os;
 import android.system.ErrnoException;
+import android.system.Os;
 import android.util.Log;
-import android.view.Menu;
-import android.view.MenuItem;
-import android.view.View;
-import android.view.ViewGroup;
-import android.widget.FrameLayout;
-
-import androidx.activity.EdgeToEdge;
-import androidx.activity.SystemBarStyle;
-import androidx.appcompat.app.AppCompatActivity;
-import androidx.core.graphics.Insets;
-import androidx.core.view.ViewCompat;
-import androidx.core.view.WindowInsetsCompat;
 
 import com.chaquo.python.Kwarg;
 import com.chaquo.python.PyException;
@@ -25,32 +11,36 @@ import com.chaquo.python.PyObject;
 import com.chaquo.python.Python;
 import com.chaquo.python.android.AndroidPlatform;
 
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+import org.libsdl.app.SDLActivity;
+
+import java.io.File;
 import java.util.Iterator;
 import java.util.List;
 
-import org.json.JSONArray;
-import org.json.JSONObject;
-import org.json.JSONException;
-
 import {{ cookiecutter.package_name }}.{{ cookiecutter.module_name }}.R;
 
-
-public class MainActivity extends AppCompatActivity {
+/**
+ * The main activity of a pygame app.
+ *
+ * pygame uses SDL, and on Android, SDL must be run by its own activity
+ * (SDLActivity): SDL's Java classes provide the window surface, input,
+ * audio and game controller support, and SDL's native library talks to them
+ * through JNI. SDLActivity loads SDL's native library, and runs the app by
+ * calling SDL_main() (in libmain.so, built from src/main/cpp) on a dedicated
+ * "SDL thread"; SDL_main() calls runPythonApp() to run the app's main module.
+ *
+ * SDL's native library is part of the pygame wheel, so it has to be loaded
+ * from where Chaquopy installed pygame, rather than from the APK's native
+ * library directory. Python is started (and pygame is imported) before
+ * SDLActivity loads its libraries, so that the library can be located.
+ */
+public class MainActivity extends SDLActivity {
 
     // To profile app launch, use `adb -s MainActivity`; look for "onCreate() start" and "onResume() completed".
-    private String TAG = "MainActivity";
-    private static PyObject pythonApp;
-
-    /**
-     * This method is called by `app.__main__` over JNI in Python when the BeeWare
-     * app launches.
-     *
-     * @param app
-     */
-    @SuppressWarnings("unused")
-    public static void setPythonApp(IPythonApp app) {
-        pythonApp = PyObject.fromJava(app);
-    }
+    private static final String TAG = "MainActivity";
 
     /**
      * We store the MainActivity instance on the *class* so that we can easily
@@ -58,26 +48,16 @@ public class MainActivity extends AppCompatActivity {
      */
     public static MainActivity singletonThis;
 
+    // The directory containing pygame's native libraries (SDL etc), as
+    // installed by Chaquopy.
+    private static String sdlLibraryDir;
+
+    @Override
     protected void onCreate(Bundle savedInstanceState) {
         Log.d(TAG, "onCreate() start");
-        // Change away from the splash screen theme to the app theme.
+        // Change away from the splash screen theme to the pygame app theme.
         setTheme(R.style.AppTheme);
-        super.onCreate(savedInstanceState);
         singletonThis = this;
-
-        EdgeToEdge.enable(this, SystemBarStyle.dark(getColor(R.color.colorPrimaryDark)));
-        View layout = new FrameLayout(this);
-        setContentView(
-            layout,
-            new ViewGroup.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
-            )
-        );
-
-        // setContentView below has given the FrameLayout a position and size that
-        // doesn't overlap anything, so use that as the parent of the app's content.
-        findViewById(android.R.id.content).setId(View.NO_ID);
-        layout.setId(android.R.id.content);
 
         String environStr = getIntent().getStringExtra("org.beeware.ENVIRON");
         if (environStr != null) {
@@ -95,6 +75,16 @@ public class MainActivity extends AppCompatActivity {
             }
         }
 
+        startPython();
+
+        // SDLActivity.onCreate() loads the native libraries (getLibraries()),
+        // creates the SDL surface, and starts the SDL thread once the surface
+        // is ready.
+        super.onCreate(savedInstanceState);
+        Log.d(TAG, "onCreate() complete");
+    }
+
+    private void startPython() {
         Python py;
         if (Python.isStarted()) {
             Log.d(TAG, "Python already started");
@@ -120,158 +110,72 @@ public class MainActivity extends AppCompatActivity {
             }
         }
 
-        Log.d(TAG, "Running main module " + getString(R.string.main_module));
-        py.getModule("runpy").callAttr(
-            "run_module",
-            getString(R.string.main_module),
-            new Kwarg("run_name", "__main__"),
-            new Kwarg("alter_sys", true)
-        );
-
-        userCode("onCreate");
-        Log.d(TAG, "onCreate() complete");
-    }
-
-    public void setContentView(View view, ViewGroup.LayoutParams lp) {
-        super.setContentView(view, lp);
-
-        // EdgeToEdge.enable calls Window.setStatusBarColor, but that has no effect when
-        // targeting API level 35 and higher, so we need to manually draw the status bar
-        // background (https://stackoverflow.com/q/78832208).
-        View statusBarBackground = new View(this);
-        statusBarBackground.setBackgroundColor(getColor(R.color.colorPrimaryDark));
-        addContentView(
-            statusBarBackground,
-            new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0)
-        );
-
-        // Based on the "Empty Views Activity" from Android Studio Quail 3.
-        ViewCompat.setOnApplyWindowInsetsListener(
-            view,
-            (v, insets) -> {
-                // systemBars includes the status bar, navigation bar (which may be on
-                // the left or right on API level 28 and older), and action bar.
-                Insets systemBars = insets.getInsets(
-                    WindowInsetsCompat.Type.systemBars()
-                    | WindowInsetsCompat.Type.displayCutout()
-                );
-                ((ViewGroup.MarginLayoutParams) v.getLayoutParams()).setMargins(
-                    systemBars.left, systemBars.top, systemBars.right, systemBars.bottom
-                );
-
-                ViewGroup.MarginLayoutParams statusLp =
-                    (ViewGroup.MarginLayoutParams) statusBarBackground.getLayoutParams();
-                statusLp.height = systemBars.top;
-                statusLp.setMargins(systemBars.left, 0, systemBars.right, 0);
-                statusBarBackground.requestLayout();
-
-                return insets;
-            }
-        );
-    }
-
-    protected void onStart() {
-        Log.d(TAG, "onStart() start");
-        super.onStart();
-        userCode("onStart");
-        Log.d(TAG, "onStart() complete");
-    }
-
-    protected void onResume() {
-        Log.d(TAG, "onResume() start");
-        super.onResume();
-        userCode("onResume");
-        Log.d(TAG, "onResume() complete");
-    }
-
-    protected void onPause() {
-        Log.d(TAG, "onPause() start");
-        super.onPause();
-        userCode("onPause");
-        Log.d(TAG, "onPause() complete");
-    }
-
-    protected void onStop() {
-        Log.d(TAG, "onStop() start");
-        super.onStop();
-        userCode("onStop");
-        Log.d(TAG, "onStop() complete");
-    }
-    protected void onDestroy() {
-        Log.d(TAG, "onDestroy() start");
-        super.onDestroy();
-        userCode("onDestroy");
-        Log.d(TAG, "onDestroy() complete");
-    }
-    protected void onRestart() {
-        Log.d(TAG, "onRestart() start");
-        super.onRestart();
-        userCode("onRestart");
-        Log.d(TAG, "onRestart() complete");
-    }
-    public void onTopResumedActivityChanged (boolean isTopResumedActivity){
-        Log.d(TAG, "onTopResumedActivityChanged() start");
-        super.onTopResumedActivityChanged(isTopResumedActivity);
-        userCode("onTopResumedActivityChanged", isTopResumedActivity);
-        Log.d(TAG, "onTopResumedActivityChanged() complete");
-    }
-
-    protected void onActivityResult(int requestCode, int resultCode, Intent data)
-    {
-        Log.d(TAG, "onActivityResult() start");
-        super.onActivityResult(requestCode, resultCode, data);
-        userCode("onActivityResult", requestCode, resultCode, data);
-        Log.d(TAG, "onActivityResult() complete");
-    }
-
-    public void onConfigurationChanged(Configuration newConfig) {
-        Log.d(TAG, "onConfigurationChanged() start");
-        super.onConfigurationChanged(newConfig);
-        userCode("onConfigurationChanged", newConfig);
-        Log.d(TAG, "onConfigurationChanged() complete");
-    }
-
-    public boolean onOptionsItemSelected(MenuItem menuitem) {
-        Log.d(TAG, "onOptionsItemSelected() start");
-        PyObject pyResult = userCode("onOptionsItemSelected", menuitem);
-        boolean result = (pyResult == null) ? false : pyResult.toBoolean();
-        Log.d(TAG, "onOptionsItemSelected() complete");
-        return result;
-    }
-
-    public boolean onPrepareOptionsMenu(Menu menu) {
-        Log.d(TAG, "onPrepareOptionsMenu() start");
-        PyObject pyResult = userCode("onPrepareOptionsMenu", menu);
-        boolean result = (pyResult == null) ? false : pyResult.toBoolean();
-        Log.d(TAG, "onPrepareOptionsMenu() complete");
-        return result;
-    }
-
-    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults)
-    {
-        Log.d(TAG, "onRequestPermissionsResult() start");
-        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
-        userCode("onRequestPermissionsResult", requestCode, permissions, grantResults);
-        Log.d(TAG, "onRequestPermissionsResult() complete");
-    }
-
-    private PyObject userCode(String methodName, Object... args) {
-        if (pythonApp == null) {
-            // Could be a non-graphical app such as Python-support-testbed.
-            return null;
+        // Importing pygame makes Chaquopy extract pygame's native modules,
+        // and the libraries they depend on (pygame_ce.libs); find SDL there.
+        // The import loads SDL with dlopen(), which doesn't call JNI_OnLoad;
+        // loadLibraries() loads it again with System.load(), which does.
+        if (sdlLibraryDir == null) {
+            Log.d(TAG, "Importing pygame");
+            PyObject pygameBase = py.getModule("pygame.base");
+            File pygameDir = new File(pygameBase.get("__file__").toString()).getParentFile();
+            sdlLibraryDir = new File(pygameDir.getParentFile(), "pygame_ce.libs").getPath();
         }
+    }
+
+    /**
+     * Load SDL's native library from the pygame wheel, then libmain.so (from
+     * the APK) which provides SDL_main().
+     */
+    @Override
+    public void loadLibraries() {
+        File[] libs = new File(sdlLibraryDir).listFiles();
+        File sdlLib = null;
+        if (libs != null) {
+            for (File lib : libs) {
+                // auditwheel renames vendored libraries, e.g. libSDL2-18fa528c.so
+                if (lib.getName().startsWith("libSDL2-") && lib.getName().endsWith(".so")) {
+                    sdlLib = lib;
+                }
+            }
+        }
+        if (sdlLib == null) {
+            throw new UnsatisfiedLinkError("Could not find libSDL2 in " + sdlLibraryDir);
+        }
+        Log.d(TAG, "Loading " + sdlLib);
+        System.load(sdlLib.getPath());
+        System.loadLibrary("main");
+    }
+
+    @Override
+    protected String getMainSharedObject() {
+        return "libmain.so";
+    }
+
+    /**
+     * Run the app's main module. This is called by SDL_main(), on the SDL
+     * thread; it returns when the app's main module returns.
+     */
+    @SuppressWarnings("unused")
+    public static int runPythonApp() {
+        Python py = Python.getInstance();
+        String mainModule = singletonThis.getString(R.string.main_module);
+        Log.d(TAG, "Running main module " + mainModule);
         try {
-            if (pythonApp.containsKey(methodName)) {
-                return pythonApp.callAttr(methodName, args);
-            } else {
-                // Handle the case where the method doesn't exist
-                return null;
-            }
+            py.getModule("runpy").callAttr(
+                "run_module",
+                mainModule,
+                new Kwarg("run_name", "__main__"),
+                new Kwarg("alter_sys", true)
+            );
         } catch (PyException e) {
-            if (e.getMessage().startsWith("NotImplementedError")) {
-                return null;
+            if (e.getMessage().startsWith("SystemExit")) {
+                Log.d(TAG, "App exited: " + e.getMessage());
+                return 0;
             }
-            throw e;
+            Log.e(TAG, "Application quit abnormally!", e);
+            return 1;
         }
+        Log.d(TAG, "Main module " + mainModule + " finished");
+        return 0;
     }
 }

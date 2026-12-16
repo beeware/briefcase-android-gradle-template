@@ -1,16 +1,8 @@
 <resources>
 
-    <!-- Base application theme. -->
-    <style name="AppTheme.Base" parent="{{ cookiecutter.base_theme }}">
-        <!-- Customize your theme here. -->
-        <item name="colorPrimary">@color/colorPrimary</item>
-        <item name="colorPrimaryDark">@color/colorPrimaryDark</item>
-        <item name="colorAccent">@color/colorAccent</item>
-        <item name="colorOnPrimary">@color/colorOnPrimary</item>
-    </style>
-
-    <!-- This may be overridden in other "values" directories. -->
-    <style name="AppTheme" parent="AppTheme.Base"/>
+    <!-- The theme of the pygame activity (an SDLActivity): no action bar,
+         and fullscreen, as in SDL's android-project template. -->
+    <style name="AppTheme" parent="android:Theme.NoTitleBar.Fullscreen"/>
 
     <style name="AppTheme.Launcher">
         <item name="android:windowBackground">@drawable/splash_screen_background</item>
