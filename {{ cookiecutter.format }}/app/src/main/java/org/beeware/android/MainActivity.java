@@ -255,7 +255,7 @@ public class MainActivity extends AppCompatActivity {
         Log.d(TAG, "onRequestPermissionsResult() complete");
     }
 
-    // Package-private, so AlarmReceiver can deliver alarms to a running app.
+    // Package-private, so PushService can deliver push messages to a running app.
     PyObject userCode(String methodName, Object... args) {
         if (pythonApp == null) {
             // Could be a non-graphical app such as Python-support-testbed.

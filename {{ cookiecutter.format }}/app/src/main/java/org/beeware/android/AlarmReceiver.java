@@ -18,6 +18,8 @@ import android.util.Log;
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.NotificationManagerCompat;
 
+import com.chaquo.python.Python;
+
 /**
  * Delivers alarms scheduled with Toga's alarms API.
  *
@@ -55,10 +57,13 @@ public class AlarmReceiver extends BroadcastReceiver {
         }
 
         // If the app is running, deliver the alarm now. Toga's own timer stops while
-        // the device is asleep, and only AlarmManager wakes it.
+        // the device is asleep, and only AlarmManager wakes it. MainActivity starts
+        // Python, so Python is running whenever MainActivity exists.
         MainActivity activity = MainActivity.singletonThis;
         if (activity != null && !activity.isDestroyed()) {
-            activity.userCode("onAlarm", id);
+            Python.getInstance()
+                .getModule("toga_android.services.alarms")
+                .callAttr("alarm_fired", id);
         }
     }
 
