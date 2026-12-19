@@ -9,7 +9,7 @@ android {
     namespace "{{ cookiecutter.package_name }}.{{ cookiecutter.module_name }}"
 
     defaultConfig {
-        applicationId "{{ cookiecutter.package_name }}.{{ cookiecutter.module_name }}"
+        applicationId "{{ cookiecutter.application_id }}"
         versionCode {{ cookiecutter.version_code }}
         versionName "{{ cookiecutter.version }}"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
