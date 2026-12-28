@@ -12,6 +12,9 @@ buildscript {
     dependencies {
         classpath 'com.android.tools.build:gradle:9.3.1'
         classpath 'com.chaquo.python:gradle:17.2.0'
+{%- if cookiecutter.google_services_json %}
+        classpath 'com.google.gms:google-services:4.6.0'
+{%- endif %}
         // NOTE: Do not place your application dependencies here; they belong
         // in the individual module build.gradle files
     }
