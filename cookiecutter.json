@@ -13,6 +13,7 @@
   "primary_text_color": "#FFFFFF",
   "splash_background_color": "#FFFFFF",
   "base_theme": "Theme.AppCompat.Light.DarkActionBar",
+  "screen_orientation": "unspecified",
   "permissions": "",
   "features": "",
   "version": "1.0",

@@ -27,7 +27,7 @@
         <!-- https://developer.android.com/guide/topics/resources/runtime-changes#HandlingTheChange -->
         <activity
             android:configChanges="layoutDirection|locale|orientation|uiMode|screenLayout|screenSize|smallestScreenSize|keyboard|keyboardHidden|navigation"
-            android:screenOrientation="sensorPortrait"
+            android:screenOrientation="{{ cookiecutter.screen_orientation }}"
             android:name="org.beeware.android.MainActivity"
             android:alwaysRetainTaskState="true"
             android:launchMode="singleInstance"
